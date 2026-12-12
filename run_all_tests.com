@@ -32,17 +32,79 @@
 # (the directory holding bendfinder.py, altalign.py, lyso/, dhfr/, ...).
 #
 # Usage:  ./run_all_tests.com
+#
+# Settings (all optional).  Each is taken from, first found wins: an environment
+# variable of the same name, then settings.local next to this script (gitignored;
+# copy settings.template), then detection, then a built-in default:
+#   CCP4_SETUP    csh setup file sourced if $CCP4 is unset
+#                 (default: none if ccp4-python is on PATH, else the newest
+#                 /programs/ccp4*/bin/ccp4.setup-csh)
+#   NCPUS         cores per step              (default: nproc)
+#   USE_SLURM     yes / no / auto             (default: auto = use srun if found)
+#   OPENBLAS_LIB  threaded libopenblas.so.0 to LD_PRELOAD (default: none)
 
-if (! $?CCP4) source /programs/ccp4-9/bin/ccp4.setup-csh
+# settings.local holds KEY=value lines; an environment variable of the same name wins
+set _here = "$0:h"
+if ( "$_here" == "$0" ) set _here = .
+if ( -e "$_here/settings.local" ) then
+    foreach _line ( `grep -E '^[A-Za-z_][A-Za-z0-9_]*=' "$_here/settings.local" | sed 's/ /%20/g'` )
+        set _k = `echo "$_line" | cut -d= -f1`
+        set _v = `echo "$_line" | cut -d= -f2- | sed 's/%20/ /g'`
+        printenv $_k >& /dev/null
+        if ( $status ) setenv $_k "$_v"
+    end
+endif
+
+if (! $?CCP4) then
+    if (! $?CCP4_SETUP) then
+        which ccp4-python >& /dev/null
+        if ( $status ) then
+            set _c = `ls -1d /programs/ccp4*/bin/ccp4.setup-csh |& grep -v 'No match' | sort -V | tail -1`
+            if ( "$_c" != "" ) setenv CCP4_SETUP "$_c"
+        endif
+    endif
+    if ( $?CCP4_SETUP ) then
+        echo "sourcing CCP4 from $CCP4_SETUP"
+        source "$CCP4_SETUP"
+    endif
+endif
+which ccp4-python >& /dev/null
+if ( $status ) then
+    echo "ERROR: ccp4-python not found: set up CCP4 first (or set CCP4_SETUP, see settings.template)"
+    exit 2
+endif
+
+if (! $?NCPUS) setenv NCPUS `nproc`
+if (! $?USE_SLURM) setenv USE_SLURM auto
+if ( "$USE_SLURM" == auto ) then
+    which srun >& /dev/null
+    if ( $status ) then
+        setenv USE_SLURM no
+    else
+        setenv USE_SLURM yes
+    endif
+endif
+# $srun prefixes every heavy step; JOB is replaced by the step's job name
+if ( "$USE_SLURM" == yes ) then
+    set srun = ( srun -c $NCPUS --job-name=JOB )
+    echo "using Slurm: srun -c $NCPUS per step"
+else
+    set srun = ( )
+    echo "no Slurm, running locally on $NCPUS cores"
+endif
 
 # CCP4-9 ships single-threaded blas/cblas/lapack — SVDs in bend_fit are 5-10x
-# slower than they need to be.  LD_PRELOAD the pthreaded openblas bundled
-# with phenix (libopenblasp 0.3.25).  Pair with `srun -c $SLURM_CPUS` below
+# slower than they need to be.  LD_PRELOAD a pthreaded openblas, e.g. the one
+# bundled with phenix (libopenblasp 0.3.25).  Pair with `srun -c $NCPUS` below
 # so OPENBLAS_NUM_THREADS actually sees the cores (default srun gives 1).
-set NCPUS = 64
-if (-e /programs/phenix-2.1rc2-6037/lib/libopenblas.so.0) then
-    setenv LD_PRELOAD /programs/phenix-2.1rc2-6037/lib/libopenblas.so.0
-    setenv OPENBLAS_NUM_THREADS $NCPUS
+if ( $?OPENBLAS_LIB ) then
+    if ( -e "$OPENBLAS_LIB" ) then
+        setenv LD_PRELOAD "$OPENBLAS_LIB"
+        setenv OPENBLAS_NUM_THREADS $NCPUS
+        echo "LD_PRELOAD threaded BLAS: $OPENBLAS_LIB"
+    else
+        echo "WARNING: OPENBLAS_LIB=$OPENBLAS_LIB not found, ignored"
+    endif
 endif
 
 # CWD sanity check — this script just needs bendfinder.py + altalign.py +
@@ -132,7 +194,7 @@ echo "    setup done"
 # ── 1. test_symm_all_sgs ─────────────────────────────────────────────────
 echo ""
 echo "==> [ 1/11] test_symm_all_sgs.py"
-srun -c $NCPUS --job-name=test_symm ccp4-python test_symm_all_sgs.py >& $logdir/01_test_symm.log
+$srun:s/JOB/test_symm/ ccp4-python test_symm_all_sgs.py >& $logdir/01_test_symm.log
 set r = `grep "Constrained fit:" $logdir/01_test_symm.log | head -1`
 if ("$r" =~ *"65/65"*) then
     echo "    PASS  $r"
@@ -155,7 +217,7 @@ if (! -e magdoff/test_magdoff.py) then
     @ nfail++
     printf "%-30s %-7s no_script\n" "magdoff" FAIL >> $summary
 else
-    ( cd magdoff && srun -c $NCPUS --job-name=magdoff ccp4-python test_magdoff.py ) >& $logdir/02_magdoff.log
+    ( cd magdoff && $srun:s/JOB/magdoff/ ccp4-python test_magdoff.py ) >& $logdir/02_magdoff.log
     set rcon = `grep "RMSD(CA) after fit:" $logdir/02_magdoff.log | grep "Constrained" | tail -1 | awk '{print $5}'`
     set runc = `grep "RMSD(CA) after fit:" $logdir/02_magdoff.log | grep "Unconstrained" | tail -1 | awk '{print $5}'`
     if ("$rcon" != "" && "$runc" != "") then
@@ -205,7 +267,8 @@ foreach spec ( \
 
     echo ""
     echo "==> [`printf '%2d' $i`/11] $label  ($sys $movp -> $refp, fill_asu=$fill, subtract=$sub)"
-    ( cd $sys && rm -rf $scan && srun -c $NCPUS --job-name=$label ccp4-python -c "import sys; sys.path.insert(0,'..'); from bendfinder import fitreso_scan; fitreso_scan(mov_pdb='$movp', ref_pdb='$refp', mov_mtz='$movm', ref_mtz='$refm', scan_dir='$scan', run_refinement_flag=True, refine_cycles=5, fill_asu=$fill, subtract='$sub', scan_all_fr=True)" ) >& $log
+    set srunL = ( `echo "$srun" | sed "s/JOB/$label/"` )
+    ( cd $sys && rm -rf $scan && $srunL ccp4-python -c "import sys; sys.path.insert(0,'..'); from bendfinder import fitreso_scan; fitreso_scan(mov_pdb='$movp', ref_pdb='$refp', mov_mtz='$movm', ref_mtz='$refm', scan_dir='$scan', run_refinement_flag=True, refine_cycles=5, fill_asu=$fill, subtract='$sub', scan_all_fr=True)" ) >& $log
 
     if (! -e $sys/$scan/scan_fitreso.log) then
         echo "    FAIL  $sys/$scan/scan_fitreso.log not written (see $log)"
@@ -241,14 +304,14 @@ echo ""
 echo "==> [`printf '%2d' $i`/11] porin  altalign 3poq->3pou + refmac on R32:R"
 set plog = $logdir/`printf "%02d" $i`_porin_altalign.log
 ( cd porin && rm -rf altalign && mkdir altalign && \
-    srun -c $NCPUS --job-name=porin_aa ccp4-python ../altalign.py 3poq.pdb 3pou.pdb \
+    $srun:s/JOB/porin_aa/ ccp4-python ../altalign.py 3poq.pdb 3pou.pdb \
         altalign/aa.pdb 3poq.mtz altalign/aa.mtz ) >& $plog
 
 set residual = ""
 if (-e $plog) set residual = `grep 'honest discrete CA RMSD' $plog | head -1 | awk '{print $7}'`
 if (-e porin/altalign/aa_R32R.pdb && -e porin/altalign/aa_R32R.mtz) then
     set rlog = $logdir/`printf "%02d" $i`_porin_refmac.log
-    srun -c $NCPUS --job-name=porin_refmac ccp4-python -c "import sys; sys.path.insert(0,'.'); from bendfinder import run_refinement; run_refinement('porin/altalign/aa_R32R.pdb', 'porin/altalign/aa_R32R.mtz', outdir='porin/altalign/refine', n_cycles=5, fill_asu=True)" >& $rlog
+    $srun:s/JOB/porin_refmac/ ccp4-python -c "import sys; sys.path.insert(0,'.'); from bendfinder import run_refinement; run_refinement('porin/altalign/aa_R32R.pdb', 'porin/altalign/aa_R32R.mtz', outdir='porin/altalign/refine', n_cycles=5, fill_asu=True)" >& $rlog
 
     set rf = ""
     if (-d porin/altalign/refine) then

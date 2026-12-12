@@ -1,0 +1,25 @@
+# Optional site settings for run_all_tests.com, combined_score.py and
+# dipole_trajectory.py.  Nothing here is required.
+# To use it: cp settings.template settings.local   (settings.local is gitignored)
+# Format: KEY=value, one per line, no quotes, no spaces around "=".
+# An environment variable of the same name always wins over this file.
+
+# csh file sourced by run_all_tests.com when $CCP4 is unset (default: nothing if
+# ccp4-python is already on PATH, else the newest /programs/ccp4*/bin/ccp4.setup-csh)
+#CCP4_SETUP=/programs/ccp4-9/bin/ccp4.setup-csh
+
+# cores per test step (default: nproc)
+#NCPUS=16
+
+# run each step through Slurm srun: yes / no / auto (default auto = if srun is on PATH)
+#USE_SLURM=auto
+
+# threaded OpenBLAS to LD_PRELOAD for faster SVDs (default: none), e.g. the one in phenix
+#OPENBLAS_LIB=/path/to/phenix/lib/libopenblas.so.0
+
+# directory holding fitreso_scans/<ref>/ and dipole_trajectory_<ref>.log
+# (combined_score.py, dipole_trajectory.py; default: the current directory)
+#FITRESO_ROOT=/path/to/dose_series
+
+# run_test.py reads these from the environment only (default: PATH, then $CCP4/bin):
+#   PHENIX_REFINE, CCP4_FFT, CCP4_MAPMASK, USE_SRUN=1/0

@@ -71,15 +71,14 @@ against. Output per scan point: `bent.pdb`, `bent.map`, `bent.mtz`
 - `ccp4-python test_symm_all_sgs.py` - expect "Constrained fit: 65/65".
 - `run_all_tests.com` (tcsh) - full gamut, long (porin alone is about an hour).
   Run from the repo root; it creates `lyso/`, `dhfr/`, ... there.
-- Portability caveats in the current code: `run_all_tests.com` wraps every step
-  in Slurm `srun` and falls back to a fixed CCP4 path if `$CCP4` is unset, and
-  `magdoff/test_magdoff.py` and `combined_score.py` contain hard-coded absolute
-  paths. Without Slurm, drop the `srun -c $NCPUS` prefixes (or make them
-  conditional); fix the magdoff paths to be relative to the script before
-  relying on it. The `examples/*/runme.sh` scripts are already portable.
+- `run_all_tests.com` uses Slurm `srun` only if `srun` is on `PATH`
+  (`USE_SLURM=no` forces local runs) and runs on `nproc` cores unless `NCPUS`
+  is set. Settings come from the environment or an optional, gitignored
+  `settings.local` (see `settings.template`). The `examples/*/runme.sh`
+  scripts need no settings.
 - Optional speed-up: a threaded BLAS (e.g. OpenBLAS with
   `OPENBLAS_NUM_THREADS`) makes the SVDs several times faster than a
-  single-threaded reference BLAS.
+  single-threaded reference BLAS; set `OPENBLAS_LIB` for `run_all_tests.com`.
 
 ## Conventions and gotchas
 

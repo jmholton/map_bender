@@ -13,7 +13,12 @@ where the gate suppresses on-density peaks (d_dens ≈ 0) that would
 otherwise trivially report mirror = self.
 
 Usage:
-    ccp4-python dipole_trajectory.py [ref_name=1-6-100kGy] [top=30] [sigma=4.0]
+    ccp4-python dipole_trajectory.py [scan_dir | ref_name=1-6-100kGy] [top=30] [sigma=4.0] [out_log]
+
+A ref_name is looked up under $FITRESO_ROOT/fitreso_scans/, and the default
+out_log is $FITRESO_ROOT/dipole_trajectory_<ref_name>.log.  FITRESO_ROOT comes
+from the environment, else settings.local next to this script, else the
+current directory.
 """
 import os
 import sys
@@ -218,6 +223,22 @@ def analyse_point(diff, cell, dims, sg_ops, ns, st, ref, n_top, sigma_min):
     return dict(counts=counts, d_score=score, top=top_row)
 
 
+def _setting(name, default):
+    """Environment variable, else KEY=value in settings.local beside this script."""
+    if os.environ.get(name):
+        return os.environ[name]
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))
+        with open(os.path.join(here, 'settings.local')) as fh:
+            for line in fh:
+                k, sep, v = line.strip().partition('=')
+                if sep and k == name and not k.startswith('#'):
+                    return v
+    except OSError:
+        pass
+    return default
+
+
 def main():
     # Positional: <scan_dir_or_ref_name> [n_top] [sigma_min] [out_log]
     # If arg1 is an existing directory, use it directly.
@@ -227,16 +248,15 @@ def main():
     sigma    = float(sys.argv[3]) if len(sys.argv) > 3 else 4.0
     out_log  = sys.argv[4] if len(sys.argv) > 4 else None
 
+    root = _setting('FITRESO_ROOT', os.getcwd())
     if os.path.isdir(arg1):
         base = arg1
         ref_name = os.path.basename(base.rstrip('/'))
     else:
         ref_name = arg1
-        base = ('/home/jamesh/projects/map_bender/arwen/JJD95_dose_series_mtzs/'
-                f'fitreso_scans/{ref_name}')
+        base = os.path.join(root, 'fitreso_scans', ref_name)
     if out_log is None:
-        out_log = ('/home/jamesh/projects/map_bender/arwen/JJD95_dose_series_mtzs/'
-                   f'dipole_trajectory_{ref_name}.log')
+        out_log = os.path.join(root, f'dipole_trajectory_{ref_name}.log')
 
     points = ['pre','hkl00','hkl01','hkl02','hkl03','hkl04','hkl05','hkl06',
               'hkl07','hkl08','hkl09','hkl10','fr20','fr15','fr12','fr10',

@@ -1,4 +1,4 @@
-#!/programs/ccp4-8.0/bin/ccp4-python
+#!/usr/bin/env ccp4-python
 """test_magdoff.py — Magdoff-type synthetic deformation tests on ribonuclease A (7rsa).
 
 7rsa: ribonuclease A, P2₁, a=30.2 b=38.4 c=53.3 Å β=105.9°, 124 residues, 248 CA in P1.
@@ -18,12 +18,17 @@ use_symm=False (unconstrained, can fit non-SG-consistent components) — to show
 tradeoff.
 """
 import sys, os, math, numpy as np, gemmi
-sys.path.insert(0, '/home/jamesh/projects/map_bender/claude')
+# bendfinder.py lives one directory up from this script; inputs/outputs live here.
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
 from bendfinder import (_ortho_matrix, bend_fit_progressive, eval_shift_field,
                         bend_apply_pdb)
 
-PDB_REF = '/home/jamesh/projects/map_bender/claude/magdoff/7rsa.pdb'
-WORKDIR = '/home/jamesh/projects/map_bender/claude/magdoff'
+PDB_REF = os.path.join(HERE, '7rsa.pdb')   # run_all_tests.com downloads it from RCSB
+WORKDIR = HERE
+if not os.path.exists(PDB_REF):
+    sys.exit(f"ERROR: {PDB_REF} not found; download it with: "
+             f"curl -o {PDB_REF} https://files.rcsb.org/download/7rsa.pdb")
 
 RNG = np.random.default_rng(42)
 

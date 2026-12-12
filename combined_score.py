@@ -8,14 +8,46 @@ from an accompanying dipole_trajectory_<ref>.log.  Combine into
     S = R_bent + α·RMSD + β·max(0, dipole) + γ·max(0, bondZ − 1)
 
 with α=0.1/Å, β=0.5, γ=0.05.  Report per-row scores and the argmin.
+
+Usage:  combined_score.py [scan_dir | ref_name] [dipole_log]
+  scan_dir    a fitreso_scan output directory, or
+  ref_name    a name under $FITRESO_ROOT/fitreso_scans/  (default 1-6-100kGy)
+  dipole_log  default $FITRESO_ROOT/dipole_trajectory_<ref_name>.log
+FITRESO_ROOT comes from the environment, else settings.local next to this
+script, else the current directory.
 """
 import os, re, sys
-sys.path.insert(0, '/home/jamesh/projects/map_bender/claude')
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 from bendfinder import check_geometry
 
-REF = sys.argv[1] if len(sys.argv) > 1 else '1-6-100kGy'
-BASE = f'/home/jamesh/projects/map_bender/arwen/JJD95_dose_series_mtzs/fitreso_scans/{REF}'
-DIP  = f'/home/jamesh/projects/map_bender/arwen/JJD95_dose_series_mtzs/dipole_trajectory_{REF}.log'
+
+def _setting(name, default):
+    """Environment variable, else KEY=value in settings.local beside this script."""
+    if os.environ.get(name):
+        return os.environ[name]
+    try:
+        with open(os.path.join(HERE, 'settings.local')) as fh:
+            for line in fh:
+                k, sep, v = line.strip().partition('=')
+                if sep and k == name and not k.startswith('#'):
+                    return v
+    except OSError:
+        pass
+    return default
+
+
+ROOT = _setting('FITRESO_ROOT', os.getcwd())
+ARG1 = sys.argv[1] if len(sys.argv) > 1 else '1-6-100kGy'
+if os.path.isdir(ARG1):
+    BASE = ARG1
+    REF = os.path.basename(ARG1.rstrip('/'))
+else:
+    REF = ARG1
+    BASE = os.path.join(ROOT, 'fitreso_scans', REF)
+DIP = (sys.argv[2] if len(sys.argv) > 2
+       else os.path.join(ROOT, f'dipole_trajectory_{REF}.log'))
+print(f"scan dir: {BASE}\ndipole log: {DIP}")
 
 # Weights
 ALPHA = 0.1

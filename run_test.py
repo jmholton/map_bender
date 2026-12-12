@@ -1,17 +1,37 @@
-#!/programs/ccp4-8.0/bin/ccp4-python
+#!/usr/bin/env ccp4-python
 """Standard protocol: zero-cycle phenix.refine → 2Fo-Fc maps → bendfinder → CC comparison.
 
 Usage:
   cd dhfr/
-  srun /programs/ccp4-8.0/bin/ccp4-python run_test.py [pdb1 mtz1 pdb2 mtz2] [nhkls=N|fitreso=X]
+  ccp4-python ../run_test.py [pdb1 mtz1 pdb2 mtz2] [nhkls=N|fitreso=X]
 
 Defaults to 1rx1 (moving) vs 1rx2 (reference).
 Output: bent<N>.pdb, 1rx1_2fofc.map, 1rx2_2fofc.map, bent<N>.map, psdvf.mtz
+
+Programs: PHENIX_REFINE, CCP4_FFT, CCP4_MAPMASK from the environment, else
+phenix.refine / fft / mapmask on PATH, else under $CCP4/bin.  USE_SRUN=1/0
+forces each external program through `srun --ntasks=1` or not; by default
+srun is used only if it is on PATH.
 """
 
-import sys, os, subprocess, numpy as np
+import sys, os, shutil, subprocess, numpy as np
 import gemmi
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'map_bender'))
+_HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(_HERE, '..', 'map_bender'))
+sys.path.insert(0, _HERE)
+
+
+def _program(env_name, exe):
+    """Environment variable, else exe on PATH, else $CCP4/bin/exe, else bare exe name."""
+    if os.environ.get(env_name):
+        return os.environ[env_name]
+    found = shutil.which(exe)
+    if found:
+        return found
+    ccp4 = os.environ.get('CCP4')
+    if ccp4 and os.path.exists(os.path.join(ccp4, 'bin', exe)):
+        return os.path.join(ccp4, 'bin', exe)
+    return exe
 from bendfinder import bend_fit, bend_apply_pdb, read_ccp4, write_ccp4, save_fitparams, eval_shift_field, interpolate_map
 
 DMIN_RISO = 3.0   # Å — data resolution for Riso evaluation
@@ -40,10 +60,14 @@ def riso(f_ref, f_other):
     den = sum(f_ref[h] for h in common)
     return 100. * num / den, len(common)
 
-PHENIX   = '/programs/phenix-2.0-5936/bin/phenix.refine'
-CCP4_FFT = '/programs/ccp4-8.0/bin/fft'
-CCP4_PY  = '/programs/ccp4-8.0/bin/ccp4-python'
-USE_SRUN = True   # set False to run inline (for debugging)
+PHENIX   = _program('PHENIX_REFINE', 'phenix.refine')
+CCP4_FFT = _program('CCP4_FFT', 'fft')
+if os.environ.get('USE_SRUN'):
+    USE_SRUN = os.environ['USE_SRUN'].lower() in ('1', 'yes', 'true')
+else:
+    USE_SRUN = shutil.which('srun') is not None
+print(f"phenix.refine: {PHENIX}   fft: {CCP4_FFT}   "
+      + ("srun: yes" if USE_SRUN else "no Slurm, running locally"))
 
 # ── Parse arguments ────────────────────────────────────────────────────────────
 pdb1 = '1rx1.pdb'; mtz1 = '1rx1.mtz'
@@ -120,7 +144,7 @@ for pdb, mtz, stem in [(pdb1, mtz1, stem1), (pdb2, mtz2, stem2)]:
 # ══════════════════════════════════════════════════════════════════════════════
 print(f'\n── Step 2: 2Fo-Fc maps (CCP4 FFT) ───────────────────────────────────')
 
-CCP4_MAPMASK = '/programs/ccp4-8.0/bin/mapmask'
+CCP4_MAPMASK = _program('CCP4_MAPMASK', 'mapmask')
 
 def make_2fofc_map(mtz_in, map_out):
     if os.path.exists(map_out):
