@@ -1,9 +1,8 @@
 # sigmaA-weighted Fc fill / Fo-vs-Fc blending for map scaling
 
 Origin: worked out with James on 2026-07-10 during the carbonic-anhydrase
-water-occupancy project. Prototype + data live in a *sibling* project:
-`/home/jamesh/projects/map_bender/carbonicanydrase/_wocc_batch/sigmaa_diag.py`
-(and `sigmaa_diag.png`). This note ports the method here because it is the
+water-occupancy project. Prototype + data live in a *sibling* project, not in
+this repository: `sigmaa_diag.py` (and `sigmaa_diag.png`). This note ports the method here because it is the
 principled version of what `_fill_missing_with_fcalc` / `--fill-fcalc` already
 does, and it fixes the scale problem documented in `CLAUDE.md` (the raw
 `DensityCalculatorX` Fcalc-into-FP bug, ~1/18 scale on DHFR 1rx1/1rx2).

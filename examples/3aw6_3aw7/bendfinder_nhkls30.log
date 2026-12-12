@@ -1,5 +1,5 @@
-expanding /home/jamesh/projects/map_bender/lyso_test_031419/3aw7_refine_001.pdb from P43212 to P1
-expanding /home/jamesh/projects/map_bender/lyso_test_031419/3aw6_refine_001.pdb from P43212 to P1
+expanding ./3aw7_refine_001.pdb from P43212 to P1
+expanding ./3aw6_refine_001.pdb from P43212 to P1
 largest fractional CA shift: 0.0173901 for 75CA LEU A 7
 generating basis functions out to 3 A resolution
 18605  complex coefficients for each dimension: x y z

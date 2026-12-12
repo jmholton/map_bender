@@ -18,7 +18,7 @@ The unit cell contracts ~2.5% isotropically as humidity decreases from 84.2% to 
 | `3aw7_2fofc.map` | 2Fo-Fc electron density map for 3aw7 (CCP4 format; any map can be used) |
 | `fitparams_30.gnuplot` | Pre-fitted Fourier coefficients at nhkls=30 |
 | `bent30_3aw7_refine_001.pdb` | 3aw7 after applying the nhkls=30 shift field |
-| `bendfinder_nhkls30.log` | Full output from the nhkls=30 run |
+| `bendfinder_nhkls30.log` | Full output from the nhkls=30 run (input paths rewritten to `./`) |
 | `runme.csh` | Script to reproduce the fit from scratch |
 
 ## Quick start

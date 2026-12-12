@@ -2098,8 +2098,8 @@ def _get_altindex_ops_impl(sg_name, cell=None, max_M=1, det_max=1,
     rotations + translations that map the lattice to itself but aren't
     already symmetries of the SG.
 
-    Uses a basis-change enumeration ported from ~/projects/origins/claude/
-    gemmi_altindex.py: integer M matrices with entries in {-max_M..max_M}
+    Uses a basis-change enumeration ported from gemmi_altindex.py (a
+    companion of origins.com, not in this repository): integer M matrices with entries in {-max_M..max_M}
     and |det(M)| ≤ det_max (defaults 2 and 4); for each M, build the alt-cell
     metric G_alt = M G Mᵀ, identify its crystal system, look up catalog SGs
     matching that system, then conjugate each catalog symop back to the
@@ -7284,7 +7284,7 @@ def run_refinement(pdb_path, mtz_path, outdir='.', n_cycles=5,
 # Altindex / origin resolution — discrete enumeration ranked by post-transform
 # CA RMSD; on a non-trivial hit, transform mov PDB + reindex mov MTZ Fobs and
 # re-refine (because reindexed phases are incompatible with map generation —
-# lesson from /home/jamesh/projects/fft_symmetry/claude_test/sfcalc_gpu_collapse.py).
+# lesson from sfcalc_gpu_collapse.py in the md2mtz repository).
 # ══════════════════════════════════════════════════════════════════════════════
 
 def _ortho_pair(cell):

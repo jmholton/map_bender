@@ -198,19 +198,19 @@ return_from_deploy:
 
 set test = `echo 0 | floatgen | od -c | awk 'NR==1{print ( / \\0  \\0  \\0  \\0/ )}'`
 if("$test" != "1") then
-    set BAD = "floatgen does not work.  Please compile http://bl831.als.lbl.gov/~jamesh/bin_stuff/floatgen.c"
+    set BAD = "floatgen does not work.  Please compile https://bl831.als.lbl.gov/~jamesh/bin_stuff/floatgen.c"
     goto exit
 endif
 
 set test = `echo -n "" | map2pdb.com | egrep "one atom per map voxel" | wc -l`
 if("$test" != "1") then
-    set BAD = "map2pdb.com script not found.  Please download from: http://bl831.als.lbl.gov/~jamesh/scripts/map2pdb.com"
+    set BAD = "map2pdb.com script not found.  Please download from: https://bl831.als.lbl.gov/~jamesh/scripts/map2pdb.com"
     goto exit
 endif
 
 set test = `echo -n "" | rmsd | egrep "no atom pairs found" | wc -l`
 if("$test" != "1") then
-    set BAD = "rmsd script not found.  Please download from: http://bl831.als.lbl.gov/~jamesh/scripts/rmsd"
+    set BAD = "rmsd script not found.  Please download from: https://bl831.als.lbl.gov/~jamesh/scripts/rmsd"
     goto exit
 endif
 

@@ -10,7 +10,7 @@ REMARK   file name      : 3aw6.mtz
 REMARK   label          : FREE
 REMARK   test_flag_value: 0
 REMARK Model file name(s): 
-REMARK   /home/jamesh/projects/map_bender/lyso/3aw6.pdb
+REMARK   ./3aw6.pdb
 REMARK 
 REMARK ******************** REFINEMENT SUMMARY: QUICK FACTS *******************
 REMARK Start: r_work = 0.1570 r_free = 0.2076 bonds = 0.016 angles = 1.408
